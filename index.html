@@ -56,7 +56,10 @@
     if (e.filename && e.filename.includes("runs.js")) window.runsErrorLine = e.lineno;
   });
 </script>
-<script src="runs.js" onerror="window.runsMissing = true"></script>
+<script>
+  // the time on the end stops the browser reusing an old copy of runs.js
+  document.write('<script src="runs.js?t=' + Date.now() + '" onerror="window.runsMissing = true"><\/script>');
+</script>
 <script>
 const $ = id => document.getElementById(id);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -101,7 +104,23 @@ function showCount() {
 }
 
 /* ---------- your photo ---------- */
-if (typeof FACE !== "undefined") {
+// a cut-out head (face.png) is used if there is one
+const cutout = new Image();
+cutout.onload = () => {
+  const height = 112, width = height * cutout.width / cutout.height;
+  const img = $("face");
+  img.removeAttribute("clip-path");
+  img.setAttribute("href", "face.png");
+  img.setAttribute("width", width);
+  img.setAttribute("height", height);
+  img.setAttribute("x", -width / 2);
+  img.setAttribute("y", -64);
+  for (const c of document.querySelectorAll("#head > circle")) c.style.display = "none";
+  $("smiley").style.display = "none";
+};
+// otherwise fall back to a photo in a circle
+cutout.onerror = () => {
+  if (typeof FACE === "undefined") return;
   const probe = new Image();
   probe.onload = () => {
     const size = 80 * FACE.zoom, img = $("face");
@@ -113,7 +132,8 @@ if (typeof FACE !== "undefined") {
     $("smiley").style.display = "none";
   };
   probe.src = FACE.file;
-}
+};
+cutout.src = "face.png";
 
 /* ---------- runner, coming towards you ---------- */
 const NS = "http://www.w3.org/2000/svg";
