@@ -11,8 +11,8 @@
          min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px 16px; }
   main { width:100%; max-width:480px; }
   svg { width:100%; height:auto; display:block; border-radius:18px; margin-bottom:16px; }
-  #mood { margin-top:22px; }
-  #mood .bar { margin:8px 0; }
+  #form { margin-top:22px; }
+  #form .bar { margin:8px 0; }
   #trip { margin-top:32px; }
   #trip h2 { font-size:1.15rem; margin-bottom:6px; }
   #map { margin-top:12px; background:#1b3a5c; }
@@ -65,10 +65,10 @@
   <div class="label">kilometres to go</div>
   <div class="bar"><div id="fill"></div></div>
   <div class="stats"><div id="done"></div><div id="pace"></div></div>
-  <div id="mood" hidden>
-    <div id="moodName"></div>
-    <div class="bar"><div id="moodFill" style="height:100%"></div></div>
-    <div class="stats" id="moodText"></div>
+  <div id="form" hidden>
+    <div id="formName"></div>
+    <div class="bar"><div id="formFill" style="height:100%"></div></div>
+    <div class="stats" id="formText"></div>
   </div>
   <section id="trip" hidden>
     <h2>Airlie Beach to Melbourne</h2>
@@ -315,11 +315,11 @@ if (typeof RUNS !== "undefined") {
   behind = diff < 0 ? -diff : 0;
   const km = Math.abs(diff).toLocaleString("en-AU", { maximumFractionDigits: 1 });
   const level = Math.max(8, Math.min(100, Math.abs(diff)));   // the meter is full at 100 km
-  $("mood").hidden = false;
-  $("moodName").textContent = (behind ? "💦" : "😁") + " Mood meter";
-  $("moodText").textContent = behind ? `${km} km behind pace` : `${km} km ahead of pace`;
-  $("moodFill").style.width = level + "%";
-  $("moodFill").style.background = behind ? "#6cc7ff" : "#5fd47a";
+  $("form").hidden = false;
+  $("formName").textContent = (behind ? "💦" : "😁") + " Form meter";
+  $("formText").textContent = behind ? `${km} km behind pace` : `${km} km ahead of pace`;
+  $("formFill").style.width = level + "%";
+  $("formFill").style.background = behind ? "#6cc7ff" : "#5fd47a";
   if (!behind) $("grin").style.display = "";
 }
 function sweat(seconds) {
