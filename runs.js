@@ -1,4 +1,4 @@
-// ===== THIS IS THE ONLY FILE YOU NEED TO EDIT =====
+no// ===== THIS IS THE ONLY FILE YOU NEED TO EDIT =====
 // Add one line per run:  ["date", kilometres],
 // Keep the quotes around the date and the comma at the end.
 // Example:  ["2027-01-02", 8.5],
@@ -7,6 +7,7 @@ const RUNS = [
 
   // add your runs below this line
 ["2027-01-01", 5],
+["2027-01-02", 5],
 
   // add your runs above this line
 ];
