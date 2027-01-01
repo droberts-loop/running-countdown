@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running countdown</title>
+<style>
+  :root { --bg:#14213d; --ink:#fff; --accent:#fca311; --muted:#aab4cc; --skin:#f1c7a3; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px 16px; }
+  main { width:100%; max-width:480px; }
+  svg { width:100%; height:auto; display:block; }
+  #km { font-size:clamp(4.5rem,24vw,8rem); font-weight:800; line-height:1; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .label { font-size:1.25rem; margin-top:14px; }
+  .bar { height:12px; background:#2b3a5e; border-radius:6px; overflow:hidden; margin:28px 0 12px; }
+  #fill { height:100%; width:0; background:var(--accent); transition:width 1.5s ease-out; }
+  .stats { color:var(--muted); line-height:1.6; }
+  #error { color:#ff8b8b; margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 320 330" role="img" aria-label="Animated runner">
+    <defs><clipPath id="clip"><circle r="40"/></clipPath></defs>
+    <path d="M132 150 L188 150 L320 330 L0 330 Z" fill="#22315a"/>
+    <path id="road" stroke="#8592b8" fill="none" stroke-linecap="round"/>
+    <ellipse id="shadow" cx="160" cy="308" rx="52" ry="8" fill="#0b1430"/>
+    <g id="body" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g id="sideL"></g><g id="sideR"></g>
+      <path id="torso" d="M128 132 Q160 122 192 132 L180 200 L140 200 Z" fill="#fca311" stroke="#fca311" stroke-width="12"/>
+      <path d="M141 196 L179 196 L186 216 L164 218 L160 209 L156 218 L134 216 Z" fill="#3d5a98" stroke="#3d5a98" stroke-width="8"/>
+      <g id="arms"></g>
+    </g>
+    <g id="head">
+      <circle r="40" fill="var(--skin)"/>
+      <g id="smiley">
+        <circle cx="-12" cy="-8" r="4" fill="#14213d"/><circle cx="14" cy="-8" r="4" fill="#14213d"/>
+        <path d="M-16 11 Q1 27 18 11" fill="none" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <image id="face" clip-path="url(#clip)" preserveAspectRatio="xMidYMid slice"/>
+      <circle r="40" fill="none" stroke="#fff" stroke-width="4"/>
+    </g>
+  </svg>
+
+  <div id="km">–</div>
+  <div class="label">kilometres to go</div>
+  <div class="bar"><div id="fill"></div></div>
+  <div class="stats"><div id="done"></div><div id="pace"></div></div>
+  <div id="error"></div>
+</main>
+
+<script>
+  // note why runs.js fails, so the page can say what's wrong
+  addEventListener("error", e => {
+    if (e.filename && e.filename.includes("runs.js")) window.runsErrorLine = e.lineno;
+  });
+</script>
+<script src="runs.js" onerror="window.runsMissing = true"></script>
+<script>
+const $ = id => document.getElementById(id);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- countdown ---------- */
+function showCount() {
+  if (typeof RUNS === "undefined") {
+    $("error").textContent = window.runsMissing
+      ? "Can't find runs.js. Put it in the same place as index.html, with exactly that name."
+      : "There's a typo in runs.js" + (window.runsErrorLine ? ` on or just before line ${window.runsErrorLine}` : "") +
+        ". Check for curly quotes, or a missing quote, bracket or comma.";
+    return;
+  }
+  let done = 0, bad = 0;
+  for (const run of RUNS) {
+    const km = Array.isArray(run) ? Number(run[1]) : NaN;
+    if (Number.isFinite(km)) done += km; else bad++;
+  }
+  done = Math.round(done * 10) / 10;
+  const left = Math.max(0, Math.round((GOAL_KM - done) * 10) / 10);
+  const fmt = n => n.toLocaleString("en-AU", { maximumFractionDigits: 1 });
+
+  const start = performance.now(), length = still ? 0 : 1500;
+  (function tick(now) {
+    const p = length ? Math.min(1, Math.max(0, (now - start) / length)) : 1;
+    const value = GOAL_KM - (GOAL_KM - left) * (1 - Math.pow(1 - p, 3));
+    $("km").textContent = fmt(p < 1 ? Math.round(value) : left);
+    if (p < 1) requestAnimationFrame(tick);
+  })(start);
+
+  $("fill").style.width = Math.min(100, done / GOAL_KM * 100) + "%";
+  $("done").textContent = `${fmt(done)} of ${fmt(GOAL_KM)} km done in ${YEAR}`;
+
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const first = Date.UTC(YEAR, 0, 1), end = Date.UTC(YEAR + 1, 0, 1);
+  const days = Math.round((end - Math.max(today, first)) / 864e5);
+  $("pace").textContent =
+    left === 0 ? "Goal reached! 🎉" :
+    days > 0 ? `${fmt(left / Math.max(1, days / 7))} km a week to make it` : "";
+  if (bad) $("error").textContent = `${bad} line(s) in runs.js couldn't be read.`;
+}
+
+/* ---------- your photo ---------- */
+if (typeof FACE !== "undefined") {
+  const probe = new Image();
+  probe.onload = () => {
+    const size = 80 * FACE.zoom, img = $("face");
+    img.setAttribute("href", FACE.file);
+    img.setAttribute("width", size);
+    img.setAttribute("height", size);
+    img.setAttribute("x", -size / 2 + FACE.x);
+    img.setAttribute("y", -size / 2 + FACE.y);
+    $("smiley").style.display = "none";
+  };
+  probe.src = FACE.file;
+}
+
+/* ---------- runner, coming towards you ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function path(parent, colour, width) {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("stroke", colour);
+  p.setAttribute("stroke-width", width);
+  $(parent).appendChild(p);
+  return p;
+}
+const sides = [-1, 1].map(s => {
+  const g = s < 0 ? "sideL" : "sideR";
+  return {
+    s,
+    thigh: path(g, "var(--skin)", 21), shin: path(g, "var(--skin)", 17), shoe: path(g, "#fff", 22),
+    arm: path("arms", "var(--skin)", 15)
+  };
+});
+
+function pose(t) {
+  const bob = -9 * Math.abs(Math.cos(t));
+  for (const { s, thigh, shin, shoe, arm } of sides) {
+    const phase = s < 0 ? t : t + Math.PI;
+    const lift = Math.max(0, Math.sin(phase));       // this leg is off the ground
+    const hip = [160 + s * 17, 208 + bob];
+    const knee = [160 + s * 19, 254 + bob - 24 * lift];
+    const foot = [160 + s * 14, 298 - 48 * lift];
+    thigh.setAttribute("d", `M${hip} L${knee}`);
+    shin.setAttribute("d", `M${knee} L${foot}`);
+    shoe.setAttribute("d", `M${foot[0] - 3},${foot[1]} h6`);
+
+    // arms swing opposite to the leg on the same side
+    const swing = -Math.sin(phase);
+    const shoulder = [160 + s * 35, 137 + bob];
+    const elbow = [160 + s * (52 - 4 * swing), 176 + bob - 10 * swing];
+    const hand = [160 + s * (38 - 16 * swing), 180 + bob - 34 * swing];
+    arm.setAttribute("d", `M${shoulder} L${elbow} L${hand}`);
+  }
+  $("torso").setAttribute("transform", `translate(0 ${bob})`);
+  $("torso").nextElementSibling.setAttribute("transform", `translate(0 ${bob})`);
+  $("head").setAttribute("transform", `translate(160 ${86 + bob * 1.15})`);
+  $("shadow").setAttribute("rx", 52 + bob * 1.5);
+}
+
+// road markings slide away into the distance, so you're moving forward with the runner
+function road(travel) {
+  let d = "";
+  for (let i = 0; i < 6; i++) {
+    const z = 1 + ((i + travel) % 6) * 0.8;
+    for (const s of [-1, 1]) {
+      const point = depth => `${160 + s * 125 / depth},${150 + 170 / depth}`;
+      d += `M${point(z)} L${point(z + 0.3)} `;
+    }
+  }
+  $("road").setAttribute("d", d);
+  $("road").setAttribute("stroke-width", 4);
+}
+
+if (still) { pose(0.9); road(0); }
+else requestAnimationFrame(function run(now) {
+  pose(now / 1000 * 9);
+  road(now / 1000 * 2.5);
+  requestAnimationFrame(run);
+});
+showCount();
+</script>
+</body>
+</html>
